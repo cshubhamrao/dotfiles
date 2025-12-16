@@ -27,9 +27,19 @@ antigen bundle colorize
 # antigen bundle ssh
 # antigen bundle ssh-agent  # Not needed - using macOS native ssh-agent
 
-# Ensure we use macOS native ssh-agent, not Secretive
-if [[ "$SSH_AUTH_SOCK" == *"Secretive"* ]]; then
+# Ensure we use macOS native ssh-agent, not Secretive.
+# Prefer launchctl-provided SSH_AUTH_SOCK when available; otherwise unset Secretive socket.
+if [[ -n "$SSH_AUTH_SOCK" && "$SSH_AUTH_SOCK" == *"Secretive"* ]]; then
+  if command -v launchctl &>/dev/null; then
+    launch_sock="$(launchctl getenv SSH_AUTH_SOCK 2>/dev/null)"
+    if [[ -n "$launch_sock" ]]; then
+      export SSH_AUTH_SOCK="$launch_sock"
+    else
+      unset SSH_AUTH_SOCK
+    fi
+  else
     unset SSH_AUTH_SOCK
+  fi
 fi
 
 
